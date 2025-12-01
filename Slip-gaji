@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Gaji - Treasury Style</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* --- CSS (TEMA KUNING HITAM) --- */
+        :root {
+            --primary-yellow: #FFD700;
+            --bg-color: #121212;
+            --card-color: #1E1E1E;
+            --text-color: #ffffff;
+            --text-muted: #b0b0b0;
+            --input-bg: #2C2C2C;
+            --danger-color: #ff4d4d;
+            --success-color: #00e676; /* Warna Hijau untuk Tombol Download */
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-color);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .logo-text {
+            text-align: center;
+            color: var(--primary-yellow);
+            font-weight: bold;
+            font-size: 24px;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+
+        .form-group { margin-bottom: 15px; }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--primary-yellow);
+            font-size: 0.9em;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--input-bg);
+            border: 1px solid #444;
+            border-radius: 6px;
+            color: white;
+            box-sizing: border-box;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-yellow);
+        }
+
+        /* Input Readonly (Untuk SeaBank) */
+        input[readonly] {
+            background-color: #222;
+            color: #888;
+            cursor: not-allowed;
+            border: 1px dashed #444;
+        }
+
+        textarea#pasteArea {
+            height: 100px;
+            font-family: monospace;
+            font-size: 12px;
+            border: 1px dashed var(--primary-yellow);
+        }
+
+        /* Grid Layout */
+        .xbuy-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background-color: #252525;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+
+        .xbuy-item label { color: var(--text-muted); font-size: 0.8em; }
+
+        /* Buttons */
+        button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            border: none;
+            transition: 0.3s;
+        }
+
+        .btn-parse { background: #333; color: var(--primary-yellow); border: 1px solid var(--primary-yellow); }
+        .btn-parse:hover { background: var(--primary-yellow); color: #000; }
+
+        .btn-hitung { background: var(--primary-yellow); color: #000; margin-top: 20px;}
+        .btn-hitung:hover { background: #e6c200; }
+
+        .btn-reset { background: transparent; color: var(--danger-color); border: 1px solid var(--danger-color); }
+        .btn-reset:hover { background: var(--danger-color); color: white; }
+
+        /* Tombol Download (Baru) */
+        .btn-download {
+            background: var(--success-color);
+            color: #000;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-download:hover { background: #00b35c; }
+
+        /* Result Area (Yang akan difoto) */
+        .result-area {
+            margin-top: 25px;
+            padding: 25px; /* Padding dibesarkan agar hasil foto rapi */
+            background-color: #252525;
+            border-radius: 8px;
+            border: 1px solid #333; /* Border halus */
+            border-top: 5px solid var(--primary-yellow); /* Aksen atas */
+            display: none;
+            color: white;
+        }
+
+        .slip-header {
+            text-align: center;
+            border-bottom: 1px dashed #555;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .slip-logo { color: var(--primary-yellow); font-weight: bold; letter-spacing: 2px; font-size: 1.2em; }
+        .slip-title { font-size: 0.8em; color: #888; margin-top: 5px;}
+
+        .result-row { display: flex; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        .result-row:last-child { border-bottom: none; }
+        
+        .label-hasil { color: var(--text-muted); }
+        .value-hasil { color: white; font-weight: 500; }
+        .total-nominal { font-size: 1.8em; font-weight: bold; color: var(--primary-yellow); display: block; text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="logo-text">TREASURY</div> 
+
+    <div class="form-group">
+        <label>Tempel Data Garapan</label>
+        <textarea id="pasteArea" placeholder="Contoh:&#10;Garapan 28 nov&#10;8acc 5xbuy&#10;Garapan 29 nov&#10;34Acc 6xbuy"></textarea>
+        <button class="btn-parse" onclick="prosesDataOtomatis()">⚡ PROSES DATA OTOMATIS</button>
+    </div>
+
+    <div class="form-group">
+        <label>Nama Karyawan</label>
+        <input type="text" id="nama" placeholder="Masukkan nama...">
+    </div>
+
+    <div class="form-group">
+        <label>Metode Pembayaran</label>
+        <input type="text" id="metodePembayaran" value="Bank SeaBank" readonly>
+    </div>
+
+    <div class="form-group">
+        <label>Rincian (Otomatis)</label>
+        <div class="xbuy-grid">
+            <div class="xbuy-item">
+                <label>2xbuy (@8rb)</label>
+                <input type="number" id="xbuy2" placeholder="0">
+            </div>
+            <div class="xbuy-item">
+                <label>3xbuy (@13rb)</label>
+                <input type="number" id="xbuy3" placeholder="0">
+            </div>
+            <div class="xbuy-item">
+                <label>4xbuy (@17rb)</label>
+                <input type="number" id="xbuy4" placeholder="0">
+            </div>
+            <div class="xbuy-item">
+                <label>5xbuy (@21rb)</label>
+                <input type="number" id="xbuy5" placeholder="0">
+            </div>
+            <div class="xbuy-item">
+                <label>6xbuy (@25rb)</label>
+                <input type="number" id="xbuy6" placeholder="0">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label style="color: var(--danger-color);">Potongan (Kasbon)</label>
+        <input type="number" id="potongan" placeholder="0" style="border-color: var(--danger-color);">
+    </div>
+
+    <button class="btn-hitung" onclick="hitungGaji()">HITUNG GAJI</button>
+    <button class="btn-reset" onclick="resetData()">RESET DATA</button>
+
+    <hr style="border-color: #333; margin-top:25px;">
+
+    <div id="captureArea" class="result-area">
+        <div class="slip-header">
+            <div class="slip-logo">TREASURY</div>
+            <div class="slip-title">SLIP GAJI RESMI</div>
+        </div>
+        
+        <div class="result-row">
+            <span class="label-hasil">Nama:</span>
+            <span class="value-hasil" id="resNama">-</span>
+        </div>
+        <div class="result-row">
+            <span class="label-hasil">Metode:</span>
+            <span class="value-hasil">Bank SeaBank</span>
+        </div>
+        <div class="result-row">
+            <span class="label-hasil">Hari Kerja:</span>
+            <span class="value-hasil" id="resHariKerja">0 Hari</span>
+        </div>
+        <div class="result-row">
+            <span class="label-hasil">Total Akun:</span>
+            <span class="value-hasil" id="resTotalAkun">0</span>
+        </div>
+        
+        <br>
+        <div class="result-row">
+            <span class="label-hasil">Pendapatan Kotor:</span>
+            <span class="value-hasil" id="resTotalKotor" style="color: var(--primary-yellow);">Rp 0</span>
+        </div>
+        <div class="result-row">
+            <span class="label-hasil">Potongan:</span>
+            <span class="value-hasil" id="resPotongan" style="color: var(--danger-color);">- Rp 0</span>
+        </div>
+
+        <div style="background: rgba(255,215,0,0.1); padding: 10px; border-radius: 6px; margin-top: 15px; border: 1px solid #444;">
+            <div style="text-align: center; font-size: 0.8em; color: #aaa; margin-bottom: 5px;">TOTAL DITERIMA</div>
+            <span class="total-nominal" id="resTotalBersih">Rp 0</span>
+        </div>
+        
+        <div style="text-align: center; font-size: 10px; color: #555; margin-top: 15px;">
+            Dicetak otomatis oleh Sistem Treasury
+        </div>
+    </div>
+
+    <button id="btnDownload" class="btn-download" onclick="downloadSlip()" style="display: none;">
+        📥 SIMPAN GAMBAR (SLIP)
+    </button>
+</div>
+
+<script>
+    let hariKerjaTerdeteksi = 0;
+
+    /* --- FUNGSI DOWNLOAD GAMBAR --- */
+    function downloadSlip() {
+        const element = document.getElementById("captureArea");
+        
+        // Ubah html menjadi canvas (gambar)
+        html2canvas(element, {
+            backgroundColor: "#252525", // Pastikan background gelap terbawa
+            scale: 2 // Kualitas gambar lebih tajam (HD)
+        }).then(canvas => {
+            // Buat link download palsu
+            const link = document.createElement('a');
+            link.download = `Slip_Gaji_${document.getElementById('resNama').innerText}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        });
+    }
+
+    function resetData() {
+        if(confirm("Hapus data?")) {
+            document.getElementById('pasteArea').value = "";
+            document.getElementById('nama').value = "";
+            hariKerjaTerdeteksi = 0; 
+            
+            ['xbuy2','xbuy3','xbuy4','xbuy5','xbuy6','potongan'].forEach(id => {
+                document.getElementById(id).value = "";
+            });
+
+            document.getElementById('captureArea').style.display = 'none';
+            document.getElementById('btnDownload').style.display = 'none';
+        }
+    }
+
+    function prosesDataOtomatis() {
+        let rawText = document.getElementById('pasteArea').value;
+        if (!rawText.trim()) { alert("Tempel data dulu!"); return; }
+
+        let text = rawText.toLowerCase();
+        let counts = {2:0, 3:0, 4:0, 5:0, 6:0};
+
+        let accRegex = /(\d+)\s*acc\s*(\d+)\s*xbuy/g;
+        let match;
+        while ((match = accRegex.exec(text)) !== null) {
+            let qty = parseInt(match[1]);
+            let tier = parseInt(match[2]);
+            if (counts[tier] !== undefined) counts[tier] += qty;
+        }
+
+        let dateRegex = /(?:garapan|grapan)\s+(.+)/g;
+        let uniqueDates = new Set();
+        while ((match = dateRegex.exec(text)) !== null) {
+            uniqueDates.add(match[1].trim());
+        }
+        
+        hariKerjaTerdeteksi = uniqueDates.size;
+
+        document.getElementById('xbuy2').value = counts[2];
+        document.getElementById('xbuy3').value = counts[3];
+        document.getElementById('xbuy4').value = counts[4];
+        document.getElementById('xbuy5').value = counts[5];
+        document.getElementById('xbuy6').value = counts[6];
+
+        hitungGaji(); 
+    }
+
+    function hitungGaji() {
+        let nama = document.getElementById('nama').value;
+        
+        let x2 = parseInt(document.getElementById('xbuy2').value) || 0;
+        let x3 = parseInt(document.getElementById('xbuy3').value) || 0;
+        let x4 = parseInt(document.getElementById('xbuy4').value) || 0;
+        let x5 = parseInt(document.getElementById('xbuy5').value) || 0;
+        let x6 = parseInt(document.getElementById('xbuy6').value) || 0;
+        let pot = parseInt(document.getElementById('potongan').value) || 0;
+
+        let totalAkun = x2 + x3 + x4 + x5 + x6;
+        let kotor = (x2*8000) + (x3*13000) + (x4*17000) + (x5*21000) + (x6*25000);
+        let bersih = kotor - pot;
+        if (bersih < 0) bersih = 0;
+
+        document.getElementById('resNama').innerText = nama || "TANPA NAMA";
+        document.getElementById('resHariKerja').innerText = hariKerjaTerdeteksi + " Hari";
+        document.getElementById('resTotalAkun').innerText = totalAkun;
+        document.getElementById('resTotalKotor').innerText = "Rp " + kotor.toLocaleString('id-ID');
+        document.getElementById('resPotongan').innerText = "- Rp " + pot.toLocaleString('id-ID');
+        document.getElementById('resTotalBersih').innerText = "Rp " + bersih.toLocaleString('id-ID');
+
+        // Munculkan Slip dan Tombol Download
+        document.getElementById('captureArea').style.display = 'block';
+        document.getElementById('btnDownload').style.display = 'flex';
+    }
+</script>
+
+</body>
+</html>
